@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Sora 2 Availability Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .section {
+            padding: 30px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .section:last-child {
+            border-bottom: none;
+        }
+
+        .section h2 {
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        .override-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 15px;
+            align-items: end;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .overrides-list {
+            margin-top: 20px;
+        }
+
+        .override-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .override-info {
+            flex: 1;
+        }
+
+        .override-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-right: 10px;
+        }
+
+        .status-available {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-unavailable {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .reports-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .reports-table th,
+        .reports-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .reports-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+
+        .reports-table tr:hover {
+            background: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 Admin Panel</h1>
+            <p>Manage manual overrides and view community reports</p>
+        </div>
+
+        <div class="section">
+            <h2>Official Country Updates</h2>
+            <p>Update supported countries based on OpenAI's official support page.</p>
+            
+            <div style="margin-bottom: 20px;">
+                <p><strong>Current Source:</strong> <a href="https://help.openai.com/en/articles/12461230-sora-app-and-sora-2-supported-countries" target="_blank">OpenAI Support Page</a></p>
+                <button class="btn btn-primary" onclick="updateFromOfficial()">Update from Official Page</button>
+                <button class="btn btn-primary" onclick="showCountryUpdateForm()" style="margin-left: 10px;">Manual Country Update</button>
+            </div>
+
+            <div id="countryUpdateForm" style="display: none; background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+                <h3>Add/Remove Supported Countries</h3>
+                <p>Enter country codes (e.g., US, CA, GB) separated by commas:</p>
+                <textarea id="supportedCountries" placeholder="US, CA, GB, DE, FR..." style="width: 100%; height: 60px; margin-bottom: 10px;"></textarea>
+                <button class="btn btn-primary" onclick="updateSupportedCountries()">Update Countries</button>
+                <button class="btn" onclick="hideCountryUpdateForm()" style="margin-left: 10px;">Cancel</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Manual Overrides</h2>
+            <p>Set manual availability status for specific countries (overrides official data).</p>
+            
+            <div class="override-form">
+                <div class="form-group">
+                    <label for="country">Country Code</label>
+                    <input type="text" id="country" placeholder="US, CA, GB..." maxlength="2" style="text-transform: uppercase;">
+                </div>
+                
+                <div class="form-group">
+                    <label for="available">Status</label>
+                    <select id="available">
+                        <option value="true">Available</option>
+                        <option value="false">Not Available</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="source">Source</label>
+                    <select id="source">
+                        <option value="official">Official Announcement</option>
+                        <option value="community">Community Report</option>
+                        <option value="testing">Manual Testing</option>
+                        <option value="support">Support Confirmation</option>
+                    </select>
+                </div>
+                
+                <button class="btn btn-primary" onclick="addOverride()">Add Override</button>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label for="notes">Notes (optional)</label>
+                <textarea id="notes" placeholder="Additional information about this override..."></textarea>
+            </div>
+
+            <div class="overrides-list" id="overridesList">
+                <div>Loading overrides...</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Community Reports</h2>
+            <p>Recent reports from users about Sora 2 availability in their countries.</p>
+            
+            <table class="reports-table" id="reportsTable">
+                <thead>
+                    <tr>
+                        <th>Country</th>
+                        <th>Status</th>
+                        <th>Date</th>
+                        <th>Notes</th>
+                        <th>User Agent</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="5">Loading reports...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        async function loadOverrides() {
+            try {
+                const response = await fetch('/api/reports');
+                const data = await response.json();
+                
+                // This would need to be implemented in the backend
+                // For now, we'll show a placeholder
+                document.getElementById('overridesList').innerHTML = 
+                    '<div>Manual overrides feature - edit data/manual-overrides.json directly for now</div>';
+                
+            } catch (error) {
+                console.error('Error loading overrides:', error);
+            }
+        }
+
+        async function loadReports() {
+            try {
+                const response = await fetch('/api/reports');
+                const data = await response.json();
+                
+                const tbody = document.querySelector('#reportsTable tbody');
+                
+                if (data.reports && data.reports.length > 0) {
+                    tbody.innerHTML = data.reports.slice(-20).reverse().map(report => `
+                        <tr>
+                            <td>${report.country}</td>
+                            <td>
+                                <span class="override-status ${report.available ? 'status-available' : 'status-unavailable'}">
+                                    ${report.available ? 'Available' : 'Not Available'}
+                                </span>
+                            </td>
+                            <td>${new Date(report.timestamp).toLocaleString()}</td>
+                            <td>${report.notes || '-'}</td>
+                            <td title="${report.userAgent}">${report.userAgent.substring(0, 50)}...</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="5">No reports yet</td></tr>';
+                }
+                
+            } catch (error) {
+                console.error('Error loading reports:', error);
+                document.querySelector('#reportsTable tbody').innerHTML = 
+                    '<tr><td colspan="5">Error loading reports</td></tr>';
+            }
+        }
+
+        function addOverride() {
+            const country = document.getElementById('country').value.toUpperCase();
+            const available = document.getElementById('available').value === 'true';
+            const source = document.getElementById('source').value;
+            const notes = document.getElementById('notes').value;
+
+            if (!country || country.length !== 2) {
+                alert('Please enter a valid 2-letter country code');
+                return;
+            }
+
+            alert('Manual override feature - please edit data/manual-overrides.json directly for now.\n\n' +
+                  `Add this to the overrides section:\n` +
+                  `"${country}": {\n` +
+                  `  "available": ${available},\n` +
+                  `  "confirmed": true,\n` +
+                  `  "source": "${source}",\n` +
+                  `  "date": "${new Date().toISOString().split('T')[0]}",\n` +
+                  `  "notes": "${notes}"\n` +
+                  `}`);
+        }
+
+        // Load data on page load
+        loadOverrides();
+        loadReports();
+
+        // Auto-refresh reports every 30 seconds
+        setInterval(loadReports, 30000);
+
+        function showCountryUpdateForm() {
+            document.getElementById('countryUpdateForm').style.display = 'block';
+        }
+
+        function hideCountryUpdateForm() {
+            document.getElementById('countryUpdateForm').style.display = 'none';
+        }
+
+        async function updateFromOfficial() {
+            try {
+                const response = await fetch('/api/update-official', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert(`✅ Successfully updated!\n\nSupported countries: ${result.supportedCountries.join(', ')}`);
+                } else {
+                    alert('❌ Update failed: ' + result.error);
+                }
+            } catch (error) {
+                alert('❌ Error: ' + error.message);
+            }
+        }
+
+        async function updateSupportedCountries() {
+            const countriesText = document.getElementById('supportedCountries').value;
+            const countries = countriesText.split(',').map(c => c.trim().toUpperCase()).filter(c => c.length === 2);
+            
+            if (countries.length === 0) {
+                alert('Please enter valid country codes (e.g., US, CA, GB)');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/update-supported-countries', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ countries })
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert(`✅ Successfully updated ${result.updated} countries!`);
+                    hideCountryUpdateForm();
+                } else {
+                    alert('❌ Update failed: ' + result.error);
+                }
+            } catch (error) {
+                alert('❌ Error: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
